@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umbrella Unified Training Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #0f172a; }
+    .cert-font { font-family: 'Playfair Display', serif; }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-gradient-to-r from-red-900 via-red-800 to-red-900 text-white shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img id="headerLogo" src="https://drive.google.com/thumbnail?id=1WZm8Ycvv62ppRSQkGQ22Vv2wnwiN8n9u&sz=w400" alt="Umbrella Logo" class="h-11 w-11 rounded-lg bg-white p-1 object-contain shadow" />
+        <div>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight leading-tight">Umbrella Unified Training Portal</h1>
+          <p class="text-xs text-amber-200 font-medium">Always and Anywhere With You • Competency & Certification System</p>
+        </div>
+      </div>
+
+      <div id="userControls" class="hidden flex items-center gap-2 md:gap-3">
+        <button id="btnAdminRefresh" onclick="refreshTrainings()" class="hidden bg-amber-400 hover:bg-amber-300 text-red-950 font-bold text-xs px-3 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+          <span>🔄</span> Refresh Trainings
+        </button>
+        <div class="text-right hidden sm:block">
+          <div id="navUserName" class="text-sm font-bold leading-none"></div>
+          <div id="navUserRole" class="text-[11px] text-red-200 mt-0.5"></div>
+        </div>
+        <button onclick="logoutPortal()" class="bg-red-950/60 hover:bg-red-950 border border-red-400/30 text-xs font-semibold px-3 py-2 rounded-lg transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loaderOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden no-print">
+    <div class="bg-white rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs text-center">
+      <div class="w-10 h-10 border-4 border-red-700 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loaderText" class="text-sm font-bold text-slate-800">Connecting to Umbrella Server...</p>
+    </div>
+  </div>
+
+  <!-- LOGIN + PUBLIC CERTIFICATE VERIFICATION VIEW -->
+  <main id="loginSection" class="flex-1 flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+
+      <!-- LEFT: STAFF & ADMIN SIGN IN -->
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-red-800 to-red-900 p-6 text-center text-white">
+          <img src="https://drive.google.com/thumbnail?id=1WZm8Ycvv62ppRSQkGQ22Vv2wnwiN8n9u&sz=w400" alt="Logo" class="h-14 w-14 mx-auto rounded-xl bg-white p-1.5 shadow-md mb-2.5 object-contain" />
+          <h2 class="text-lg font-extrabold">Staff & Admin Sign In</h2>
+          <p class="text-xs text-red-100 mt-0.5">Use your Umbrella Master Portal Mobile & Password</p>
+        </div>
+        <form onsubmit="handleManualLogin(event)" class="p-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Registered Mobile Number</label>
+              <input type="tel" id="loginMobile" required placeholder="e.g. 8299432460" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password</label>
+              <input type="password" id="loginPassword" required placeholder="Enter Master Portal Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm font-medium" />
+            </div>
+            <div id="loginError" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 p-2.5 rounded-lg"></div>
+          </div>
+          <button type="submit" class="w-full bg-red-800 hover:bg-red-900 text-white font-bold py-3 rounded-xl shadow-md transition mt-4">
+            Access Training Portal →
+          </button>
+        </form>
+      </div>
+
+      <!-- RIGHT: PUBLIC CERTIFICATE VERIFICATION (NO LOGIN NEEDED) -->
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-slate-900 to-slate-800 p-6 text-center text-white">
+          <div class="h-14 w-14 mx-auto rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl font-extrabold shadow-md mb-2.5">
+            🛡️
+          </div>
+          <h2 class="text-lg font-extrabold">Verify Training Certificate</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Instant Verification by Certificate ID or QR Scan (No Login Required)</p>
+        </div>
+        <div class="p-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Certificate Number</label>
+              <div class="flex gap-2">
+                <input type="text" id="verifyCertInput" placeholder="e.g. UMB-CERT-2026-12345" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm font-bold uppercase" />
+                <button type="button" onclick="verifyPublicCertificate()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow">
+                  Verify
+                </button>
+              </div>
+            </div>
+
+            <!-- VERIFICATION RESULT OUTPUT BOX -->
+            <div id="verifyResultBox" class="hidden rounded-xl p-4 border text-xs space-y-2"></div>
+          </div>
+
+          <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            Hospital HR, NABH Assessors, and Quality Heads can verify authenticity using the Certificate Number printed at the bottom of any Umbrella Training Certificate.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- MAIN PORTAL APP -->
+  <main id="appSection" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6 no-print">
+
+    <!-- GIFT / APPRECIATION MESSAGES BANNER FOR STAFF -->
+    <div id="staffMessagesBox" class="hidden space-y-3"></div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="switchTab('trainings')" id="tabBtn-trainings" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-red-800 text-white transition">
+          🎓 Training Modules
+        </button>
+        <button onclick="switchTab('myResults')" id="tabBtn-myResults" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          🏆 My Results & Certificates
+        </button>
+        <button onclick="switchTab('adminAnalytics')" id="tabBtn-adminAnalytics" class="hidden tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          📊 Hospital & Staff Analytics (Admin)
+        </button>
+      </div>
+      <div id="adminSyncBadge" class="hidden text-xs font-semibold text-slate-600 px-3"></div>
+    </div>
+
+    <!-- TAB 1: TRAINING MODULES CATALOG -->
+    <section id="view-trainings" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Available Training & Competency Modules</h2>
+          <p class="text-xs text-slate-500">Watch the training video completely, score 80% or above in the 10-question assessment, upload your photo, and download your certificate.</p>
+        </div>
+        <input type="text" id="searchTraining" onkeyup="renderTrainingsGrid()" placeholder="Search training topic..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-64 focus:ring-2 focus:ring-red-600 outline-none" />
+      </div>
+      <div id="trainingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ACTIVE 4-STEP TRAINING PLAYER & ASSESSMENT -->
+    <section id="view-player" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span id="playerBadge" class="text-[11px] uppercase tracking-wider bg-red-700 px-2.5 py-0.5 rounded-full font-bold">Step 1 of 4</span>
+          <h2 id="playerTitle" class="text-lg md:text-xl font-extrabold mt-1"></h2>
+        </div>
+        <button onclick="closePlayer()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-semibold">← Back to Catalog</button>
+      </div>
+
+      <!-- STEP PROGRESS BAR -->
+      <div class="grid grid-cols-4 bg-slate-100 border-b border-slate-200 text-center text-xs font-bold">
+        <div id="stepInd-1" class="py-2.5 border-b-2 border-red-700 text-red-800 bg-red-50/60">1. Training Video</div>
+        <div id="stepInd-2" class="py-2.5 text-slate-400">2. 10-Q Assessment</div>
+        <div id="stepInd-3" class="py-2.5 text-slate-400">3. Training Feedback</div>
+        <div id="stepInd-4" class="py-2.5 text-slate-400">4. Photo & Details</div>
+      </div>
+
+      <!-- STEP 1: YOUTUBE VIDEO -->
+      <div id="stepBox-1" class="p-6 space-y-5">
+        <div class="aspect-video max-w-4xl mx-auto bg-black rounded-xl overflow-hidden shadow-lg">
+          <iframe id="youtubeIframe" class="w-full h-full" src="" title="Training Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 p-4 rounded-xl">
+          <p class="text-xs text-amber-900 font-medium">Watch the complete session carefully. Minimum <strong>80% (8/10)</strong> is required to earn the certificate.</p>
+          <button onclick="goToStep(2)" class="bg-red-800 hover:bg-red-900 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow transition">
+            Proceed to 10-Question Test →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: 10 MCQ QUESTIONS -->
+      <div id="stepBox-2" class="hidden p-6 max-w-4xl mx-auto space-y-6">
+        <div id="questionsContainer" class="space-y-5"></div>
+        <div class="flex justify-between pt-4 border-t border-slate-200">
+          <button onclick="goToStep(1)" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700">← Rewatch Video</button>
+          <button onclick="validateAndGoToFeedback()" class="bg-red-800 hover:bg-red-900 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow">
+            Next: Training Feedback →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: 4 FEEDBACK QUESTIONS -->
+      <div id="stepBox-3" class="hidden p-6 max-w-3xl mx-auto space-y-6">
+        <div class="bg-blue-50 border border-blue-200 p-3.5 rounded-xl text-xs text-blue-900 font-medium">
+          Your honest feedback helps Umbrella Healthcare Consultancy improve clinical training quality.
+        </div>
+        <div id="feedbackContainer" class="space-y-5"></div>
+        <div class="flex justify-between pt-4 border-t border-slate-200">
+          <button onclick="goToStep(2)" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700">← Back to Questions</button>
+          <button onclick="validateAndGoToDemographics()" class="bg-red-800 hover:bg-red-900 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow">
+            Next: Photo & Staff Details →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: MANDATORY STAFF PHOTO & DEMOGRAPHICS -->
+      <div id="stepBox-4" class="hidden p-6 max-w-3xl mx-auto space-y-5">
+        <h3 class="text-base font-extrabold text-slate-900">Staff Photograph & Details (Required for Certificate)</h3>
+
+        <!-- MANDATORY PHOTO UPLOAD BOX -->
+        <div class="bg-red-50/60 border-2 border-dashed border-red-300 rounded-2xl p-4 flex flex-wrap items-center gap-4">
+          <div class="w-24 h-28 rounded-xl bg-white border border-slate-300 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+            <img id="photoPreviewImg" src="" alt="Preview" class="hidden w-full h-full object-cover" />
+            <span id="photoPlaceholderTxt" class="text-[10px] text-center text-slate-400 font-bold px-2">Passport Photo Preview</span>
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <label class="block text-xs font-extrabold text-red-900 uppercase">Upload Your Photograph (Mandatory) *</label>
+            <p class="text-[11px] text-slate-600">Select a clear front-facing photo from your phone camera or gallery. This photo will be printed on your certificate.</p>
+            <input type="file" id="staffPhotoInput" accept="image/*" capture="user" onchange="handlePhotoSelected(event)" class="text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-800 file:text-white hover:file:bg-red-900 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Name (As required on Certificate) *</label>
+            <input type="text" id="demoName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+            <input type="tel" id="demoMobile" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Age (Years) *</label>
+            <input type="number" id="demoAge" min="18" max="80" required placeholder="e.g. 28" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sex / Gender *</label>
+            <select id="demoSex" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Designation / Role *</label>
+            <input type="text" id="demoDesignation" required placeholder="e.g. Staff Nurse, Doctor, Lab Tech" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Hospital / Organization Name *</label>
+            <input type="text" id="demoHospital" required placeholder="e.g. Krishna Super Speciality Hospital" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">City *</label>
+            <input type="text" id="demoCity" required placeholder="e.g. Kanpur" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Address *</label>
+            <input type="text" id="demoAddress" required placeholder="House/Ward, Area, State" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-between pt-4 border-t border-slate-200">
+          <button onclick="goToStep(3)" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700">← Back to Feedback</button>
+          <button onclick="submitFinalAssessment()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-6 py-3 rounded-xl shadow-lg">
+            ✅ Submit & Evaluate Result
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTANT RESULT BANNER -->
+    <section id="view-instantResult" class="hidden bg-white rounded-2xl shadow-xl border border-slate-200 p-6 max-w-2xl mx-auto text-center space-y-4">
+      <div id="resIcon" class="text-5xl"></div>
+      <h2 id="resHeading" class="text-2xl font-extrabold"></h2>
+      <p id="resSubtext" class="text-sm text-slate-600"></p>
+      <div class="grid grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div>
+          <div class="text-xs text-slate-500 font-bold">SCORE</div>
+          <div id="resScore" class="text-xl font-extrabold text-slate-900"></div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500 font-bold">PERCENTAGE</div>
+          <div id="resPercent" class="text-xl font-extrabold text-red-800"></div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500 font-bold">STATUS</div>
+          <div id="resStatus" class="text-xl font-extrabold"></div>
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <button id="btnDownloadLatestCert" onclick="openLatestCertificate()" class="hidden bg-red-800 hover:bg-red-900 text-white font-bold px-6 py-3 rounded-xl shadow">
+          🎓 View & Download Certificate
+        </button>
+        <button onclick="retestCurrent()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-3 rounded-xl shadow">
+          🔄 Rewatch & Retest
+        </button>
+        <button onclick="switchTab('trainings')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-3 rounded-xl">
+          Back to Trainings
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY RESULTS & CERTIFICATES -->
+    <section id="view-myResults" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-3">My Training History & Earned Certificates</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
+                <th class="p-3">Date</th>
+                <th class="p-3">Training Topic</th>
+                <th class="p-3">Hospital</th>
+                <th class="p-3">Score</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Certificate</th>
+              </tr>
+            </thead>
+            <tbody id="myResultsTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ADMIN HOSPITAL-WISE & STAFF ANALYTICS -->
+    <section id="view-adminAnalytics" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Hospital-Wise Training Analytics & Staff Directory</h2>
+            <p class="text-xs text-slate-500">Filter by hospital or training, analyze staff improvement, send gift/appreciation alerts, and export PDF on hospital letterhead.</p>
+          </div>
+          <button onclick="openLetterheadExportModal()" class="bg-red-800 hover:bg-red-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-2">
+            🖨️ Export PDF Report with Hospital Letterhead
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Select Hospital</label>
+            <select id="filterHospital" onchange="renderAdminAnalytics()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold">
+              <option value="ALL">All Hospitals</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Training Module</label>
+            <select id="filterTraining" onchange="renderAdminAnalytics()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="ALL">All Trainings</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Designation</label>
+            <select id="filterDesignation" onchange="renderAdminAnalytics()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="ALL">All Designations</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Search Staff / Mobile</label>
+            <input type="text" id="filterStaffSearch" onkeyup="renderAdminAnalytics()" placeholder="Name or mobile..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI SUMMARY CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">UNIQUE STAFF TRAINED</div>
+          <div id="kpiUniqueStaff" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">TOTAL ATTEMPTS</div>
+          <div id="kpiTotalAttempts" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">CERTIFICATES ISSUED</div>
+          <div id="kpiPassed" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">AVERAGE SCORE</div>
+          <div id="kpiAvgScore" class="text-2xl font-extrabold text-red-800 mt-1">0%</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">RETEST IMPROVEMENT</div>
+          <div id="kpiAvgImprovement" class="text-2xl font-extrabold text-amber-600 mt-1">+0%</div>
+        </div>
+      </div>
+
+      <!-- TOPIC-WISE & DESIGNATION-WISE ANALYSIS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">📚 Topic-Wise Performance Breakdown</h3>
+          <div id="topicAnalysisList" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">👩‍⚕️ Designation Performance Summary</h3>
+          <div id="designationAnalysisList" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- CONSOLIDATED STAFF TABLE -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+        <h3 class="text-base font-extrabold text-slate-900 mb-1">👥 Consolidated Staff Performance & Reward Center</h3>
+        <p class="text-xs text-slate-500 mb-3">View every staff member's photo, trainings completed, average score, improvement, and send customized gift/appreciation alerts.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-red-900 text-white uppercase">
+                <th class="p-3">Staff Photo & Name</th>
+                <th class="p-3">Hospital & City</th>
+                <th class="p-3">Designation</th>
+                <th class="p-3 text-center">Trainings Taken</th>
+                <th class="p-3 text-center">Certified</th>
+                <th class="p-3 text-center">Avg Score</th>
+                <th class="p-3 text-center">Improvement</th>
+                <th class="p-3 text-right">Action / Reward</th>
+              </tr>
+            </thead>
+            <tbody id="consolidatedStaffBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: SEND CUSTOMIZED GIFT / APPRECIATION MESSAGE -->
+  <div id="giftModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">🎁 Send Appreciation / Gift Alert</h3>
+        <button onclick="closeGiftModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs">
+        Sending to: <strong id="giftTargetLabel"></strong>
+      </div>
+      <input type="hidden" id="giftMobile" />
+      <input type="hidden" id="giftName" />
+      <input type="hidden" id="giftHospital" />
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Alert Type</label>
+        <select id="giftBadgeType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <option value="GIFT_REWARD">🎁 Gift Winner / Top Scorer Reward</option>
+          <option value="APPRECIATION">🌟 Star Performer Appreciation</option>
+          <option value="REMINDER">📢 Training Reminder / Notice</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Headline / Title</label>
+        <input type="text" id="giftTitle" value="Congratulations! You Won a Training Excellence Reward" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Customized Message</label>
+        <textarea id="giftMessage" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Gift / Voucher Code (Optional)</label>
+        <input type="text" id="giftCode" placeholder="e.g. UMB-GIFT-500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button onclick="sendWhatsAppDirect()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+          📲 Also Share on WhatsApp
+        </button>
+        <button onclick="submitStaffMessage()" class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
+          Send to Staff Portal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: HOSPITAL LETTERHEAD CONFIGURATOR FOR PDF EXPORT -->
+  <div id="letterheadModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">🏥 Select or Customize Hospital Letterhead</h3>
+        <button onclick="closeLetterheadModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Saved Letterhead Template</label>
+        <select id="lhTemplateSelect" onchange="applySavedLetterhead()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></select>
+      </div>
+      <div class="grid grid-cols-1 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hospital Name (Top Heading)</label>
+          <input type="text" id="lhHospName" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tagline / Sub-Title</label>
+          <input type="text" id="lhSubTitle" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hospital Address</label>
+          <input type="text" id="lhAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Contact Details (Phone / Email / Reg No.)</label>
+          <input type="text" id="lhContact" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hospital Logo URL (Optional)</label>
+          <input type="text" id="lhLogoUrl" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeLetterheadModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Cancel</button>
+        <button onclick="generatePrintableReport()" class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow">
+          🖨️ Generate & Print PDF Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE CONTAINER -->
+  <div id="printModalWrapper" class="fixed inset-0 bg-slate-900/75 z-50 hidden overflow-y-auto p-4">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-slate-800 text-white px-5 py-3 flex justify-between items-center no-print">
+        <span class="text-sm font-bold">Print / Save as PDF Preview</span>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg">🖨️ Print / Save PDF</button>
+          <button onclick="closePrintModal()" class="bg-slate-600 hover:bg-slate-500 text-white text-xs font-bold px-3 py-2 rounded-lg">Close</button>
+        </div>
+      </div>
+      <div id="printArea" class="p-8 bg-white text-slate-900"></div>
+    </div>
+  </div>
+
+  <script>
+    // APNA APPS SCRIPT WEB APP URL YAHAN PASTE KAREIN
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVU2Ny8DSqWPKEt2TQMQrfnAmtRbbHOY-s0E6mGYP65jI-6lKhq-fhK2CuNCYXfW2OzA/exec';
+
+    let currentUser = null;
+    let portalConfig = {};
+    let allTrainings = [];
+    let allResults = [];
+    let allLetterheads = [];
+    let allMessages = [];
+    let activeTraining = null;
+    let latestSubmittedResult = null;
+    let compressedPhotoBase64 = '';
+    let existingStaffPhotoUrl = '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const verifyParam = urlParams.get('verify');
+      if (verifyParam) {
+        document.getElementById('verifyCertInput').value = verifyParam;
+        verifyPublicCertificate();
+        return;
+      }
+      tryAutoHandshake();
+    });
+
+    // PUBLIC CERTIFICATE VERIFICATION (NO LOGIN REQUIRED)
+    async function verifyPublicCertificate() {
+      const certId = document.getElementById('verifyCertInput').value.trim();
+      const box = document.getElementById('verifyResultBox');
+      if (!certId) {
+        alert('Please enter a Certificate Number.');
+        return;
+      }
+
+      showLoader('Verifying Certificate Authenticity...');
+      const res = await apiCall({ action: 'verifyCertificate', certId });
+      hideLoader();
+
+      box.classList.remove('hidden');
+      if (res.success && res.valid && res.certificate) {
+        const c = res.certificate;
+        box.className = 'rounded-xl p-4 border-2 border-emerald-500 bg-emerald-50 text-xs space-y-1.5';
+        box.innerHTML = `
+          <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+            <span>✅ VALID ORIGINAL CERTIFICATE</span>
+          </div>
+          <div class="border-t border-emerald-200 pt-2 space-y-1 text-slate-800">
+            <div><strong>Certificate No.:</strong> ${c.certificateId}</div>
+            <div><strong>Candidate Name:</strong> <span class="text-sm font-extrabold text-slate-950">${c.fullName}</span></div>
+            <div><strong>Training Module:</strong> ${c.trainingTitle}</div>
+            <div><strong>Score Achieved:</strong> <span class="font-extrabold text-emerald-800">${c.score} (${c.percentage})</span></div>
+            <div><strong>Issued On:</strong> ${c.issueDate} &nbsp;|&nbsp; <strong>Valid Till:</strong> ${c.validTill}</div>
+          </div>
+        `;
+      } else {
+        box.className = 'rounded-xl p-4 border-2 border-red-400 bg-red-50 text-xs space-y-1';
+        box.innerHTML = `
+          <div class="text-red-800 font-extrabold text-sm">❌ INVALID / NOT FOUND</div>
+          <p class="text-red-700">No valid certificate record matches <strong>${certId}</strong> in Umbrella Healthcare Consultancy records.</p>
+        `;
+      }
+    }
+
+    // 1. SAME-DOMAIN HANDSHAKE WITH UMBRELLA MASTER PORTAL
+    async function tryAutoHandshake() {
+      const urlParams = new URLSearchParams(window.location.search);
+      let detectedMobile = urlParams.get('mobile') || urlParams.get('user') || '';
+
+      if (!detectedMobile) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const val = localStorage.getItem(localStorage.key(i)) || '';
+          const match = val.match(/\b[6-9]\d{9}\b/);
+          if (match) { detectedMobile = match[0]; break; }
+        }
+      }
+
+      if (detectedMobile) {
+        showLoader('Verifying Umbrella Master Portal Session...');
+        const res = await apiCall({ action: 'login', mobile: detectedMobile, handshake: true });
+        hideLoader();
+        if (res.success && res.user) {
+          initializeSession(res.user);
+          return;
+        }
+      }
+    }
+
+    async function handleManualLogin(e) {
+      e.preventDefault();
+      const mobile = document.getElementById('loginMobile').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('hidden');
+
+      showLoader('Authenticating with Umbrella Master Database...');
+      const res = await apiCall({ action: 'login', mobile, password, handshake: false });
+      hideLoader();
+
+      if (res.success && res.user) {
+        initializeSession(res.user);
+      } else {
+        errBox.textContent = res.error || 'Login failed. Please check credentials.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function initializeSession(user) {
+      currentUser = user;
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('userControls').classList.remove('hidden');
+
+      document.getElementById('navUserName').textContent = user.fullName;
+      document.getElementById('navUserRole').textContent = `${user.role} • ${user.hospitalName}`;
+
+      if (user.isAdmin) {
+        document.getElementById('btnAdminRefresh').classList.remove('hidden');
+        document.getElementById('tabBtn-adminAnalytics').classList.remove('hidden');
+      }
+
+      await loadPortalData(false);
+    }
+
+    async function loadPortalData(forceRefresh) {
+      showLoader(forceRefresh ? 'Syncing new trainings from Google Sheet...' : 'Loading Trainings & Records...');
+      const res = await apiCall({
+        action: 'getPortalData',
+        mobile: currentUser.mobile,
+        isAdmin: currentUser.isAdmin,
+        forceRefresh: forceRefresh
+      });
+      hideLoader();
+
+      if (!res.success) {
+        alert('Error loading data: ' + res.error);
+        return;
+      }
+
+      portalConfig = res.config || {};
+      allTrainings = res.trainings || [];
+      allResults = res.results || [];
+      allLetterheads = res.letterheads || [];
+      allMessages = res.messages || [];
+
+      if (portalConfig.LOGO_GIF_URL) {
+        document.getElementById('headerLogo').src = portalConfig.LOGO_GIF_URL;
+      }
+
+      if (currentUser.isAdmin) {
+        const liveCount = allTrainings.filter(t => t.hasValidVideo && t.status === 'LIVE').length;
+        document.getElementById('adminSyncBadge').classList.remove('hidden');
+        document.getElementById('adminSyncBadge').textContent = `Live: ${liveCount} | Hidden (No Video): ${res.pendingVideosCount || 0}`;
+      }
+
+      renderStaffMessages();
+      renderTrainingsGrid();
+      renderMyResults();
+      if (currentUser.isAdmin) {
+        populateAdminFilters();
+        renderAdminAnalytics();
+      }
+    }
+
+    async function refreshTrainings() {
+      await loadPortalData(true);
+      alert('Training catalog refreshed successfully from Google Sheet!');
+    }
+
+    function logoutPortal() {
+      currentUser = null;
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('userControls').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+    }
+
+    // RENDER GIFT / APPRECIATION BANNERS FOR STAFF
+    function renderStaffMessages() {
+      const box = document.getElementById('staffMessagesBox');
+      const unread = allMessages.filter(m => m.Status !== 'READ');
+      if (unread.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = unread.map(m => `
+        <div class="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100 border-2 border-amber-400 rounded-2xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="text-3xl">${m.Badge_Type === 'GIFT_REWARD' ? '🎁' : '🌟'}</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-extrabold uppercase bg-red-800 text-white px-2 py-0.5 rounded-full">Umbrella Reward Alert</span>
+                <span class="text-xs text-slate-500">${m.Timestamp}</span>
+              </div>
+              <h4 class="text-base font-extrabold text-red-950 mt-1">${m.Title}</h4>
+              <p class="text-sm text-slate-800 mt-0.5">${m.Message}</p>
+              ${m.Reward_Code ? `<div class="mt-1.5 inline-block bg-white border border-dashed border-red-700 px-3 py-1 rounded-lg text-xs font-extrabold text-red-800">Reward Code: ${m.Reward_Code}</div>` : ''}
+            </div>
+          </div>
+          <button onclick="acknowledgeMessage('${m.Msg_ID}')" class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
+            Dismiss ✓
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function acknowledgeMessage(msgId) {
+      await apiCall({ action: 'markMessageRead', msgId });
+      allMessages = allMessages.map(m => m.Msg_ID === msgId ? { ...m, Status: 'READ' } : m);
+      renderStaffMessages();
+    }
+
+    function switchTab(tabName) {
+      ['trainings', 'myResults', 'adminAnalytics'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (btn) {
+          btn.classList.remove('bg-red-800', 'text-white');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      document.getElementById('view-player').classList.add('hidden');
+      document.getElementById('view-instantResult').classList.add('hidden');
+
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-red-800', 'text-white');
+        activeBtn.classList.remove('text-slate-600');
+      }
+    }
+
+    function renderTrainingsGrid() {
+      const q = (document.getElementById('searchTraining').value || '').toLowerCase();
+      const grid = document.getElementById('trainingsGrid');
+      const filtered = allTrainings.filter(t => t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-500 text-sm">No active trainings found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(t => {
+        const myCert = allResults.find(r => r.Mobile_Number === currentUser.mobile && r.Training_ID === t.trainingId && r.Result_Status === 'PASS');
+        const isPendingVid = !t.hasValidVideo;
+
+        return `
+          <div class="bg-white rounded-2xl border ${isPendingVid ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'} shadow-xs hover:shadow-md transition p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-bold bg-red-50 text-red-800 px-2.5 py-0.5 rounded-full">${t.category}</span>
+                ${myCert ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✓ Certified (${myCert.Percentage})</span>` : ''}
+                ${isPendingVid ? `<span class="text-[11px] font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">Hidden (No Video)</span>` : ''}
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 leading-snug">${t.title}</h3>
+              <p class="text-xs text-slate-500 mt-1.5 line-clamp-3">${t.description || 'Complete video session & 10-question competency assessment.'}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500">10 Qs • Pass: ${t.passingPercent}%</span>
+              ${isPendingVid
+                ? `<span class="text-xs font-bold text-amber-700">Add YouTube URL in Sheet</span>`
+                : `<button onclick="startTraining('${t.trainingId}')" class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition">
+                    ${myCert ? 'Retake / Review' : 'Start Training →'}
+                  </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function extractYouTubeEmbed(url) {
+      if (!url) return '';
+      const regExp = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?\/\s]+)/;
+      const match = url.match(regExp);
+      return match ? `https://www.youtube.com/embed/${match[1]}?rel=0` : url;
+    }
+
+    function startTraining(trainingId) {
+      activeTraining = allTrainings.find(t => t.trainingId === trainingId);
+      if (!activeTraining) return;
+
+      document.getElementById('view-trainings').classList.add('hidden');
+      document.getElementById('view-myResults').classList.add('hidden');
+      document.getElementById('view-adminAnalytics').classList.add('hidden');
+      document.getElementById('view-instantResult').classList.add('hidden');
+      document.getElementById('view-player').classList.remove('hidden');
+
+      document.getElementById('playerTitle').textContent = activeTraining.title;
+      document.getElementById('youtubeIframe').src = extractYouTubeEmbed(activeTraining.youtubeUrl);
+
+      const qBox = document.getElementById('questionsContainer');
+      qBox.innerHTML = activeTraining.questions.map((q, idx) => `
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <p class="text-sm font-bold text-slate-900 mb-3">Q${idx + 1}. ${q.question}</p>
+          <div class="space-y-2">
+            ${q.options.map(opt => `
+              <label class="flex items-start gap-2.5 p-2.5 bg-white rounded-lg border border-slate-200 hover:border-red-400 cursor-pointer text-xs font-medium">
+                <input type="radio" name="mcq_${q.qNo}" value="${opt.replace(/"/g, '&quot;')}" class="mt-0.5 accent-red-800" />
+                <span>${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      const fbBox = document.getElementById('feedbackContainer');
+      fbBox.innerHTML = activeTraining.feedbacks.map((fb, idx) => `
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <p class="text-sm font-bold text-slate-900 mb-2.5">${idx + 1}. ${fb.question}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${fb.options.map(opt => `
+              <label class="flex items-center gap-2 p-2.5 bg-white rounded-lg border border-slate-200 hover:border-red-400 cursor-pointer text-xs font-medium">
+                <input type="radio" name="fb_${fb.fbNo}" value="${opt.replace(/"/g, '&quot;')}" class="accent-red-800" />
+                <span>${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      // Pre-fill Demographics & Previous Photo if available
+      document.getElementById('demoName').value = currentUser.fullName || '';
+      document.getElementById('demoMobile').value = currentUser.mobile || '';
+      document.getElementById('demoHospital').value = (currentUser.hospitalName && currentUser.hospitalName !== '.') ? currentUser.hospitalName : '';
+      document.getElementById('demoDesignation').value = currentUser.role || '';
+
+      compressedPhotoBase64 = '';
+      existingStaffPhotoUrl = '';
+      const prevSub = [...allResults].reverse().find(r => r.Mobile_Number === currentUser.mobile && r.Photo_URL);
+      if (prevSub && prevSub.Photo_URL) {
+        existingStaffPhotoUrl = prevSub.Photo_URL;
+        document.getElementById('photoPreviewImg').src = prevSub.Photo_URL;
+        document.getElementById('photoPreviewImg').classList.remove('hidden');
+        document.getElementById('photoPlaceholderTxt').classList.add('hidden');
+      } else {
+        document.getElementById('photoPreviewImg').classList.add('hidden');
+        document.getElementById('photoPlaceholderTxt').classList.remove('hidden');
+      }
+
+      goToStep(1);
+    }
+
+    // COMPRESS & PREVIEW MANDATORY STAFF PHOTO
+    function handlePhotoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 300;
+          const scale = maxW / img.width;
+          canvas.width = maxW;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          compressedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('photoPreviewImg').src = compressedPhotoBase64;
+          document.getElementById('photoPreviewImg').classList.remove('hidden');
+          document.getElementById('photoPlaceholderTxt').classList.add('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function goToStep(step) {
+      [1, 2, 3, 4].forEach(s => {
+        document.getElementById(`stepBox-${s}`).classList.add('hidden');
+        const ind = document.getElementById(`stepInd-${s}`);
+        ind.classList.remove('border-b-2', 'border-red-700', 'text-red-800', 'bg-red-50/60');
+        ind.classList.add('text-slate-400');
+      });
+      document.getElementById(`stepBox-${step}`).classList.remove('hidden');
+      const activeInd = document.getElementById(`stepInd-${step}`);
+      activeInd.classList.add('border-b-2', 'border-red-700', 'text-red-800', 'bg-red-50/60');
+      activeInd.classList.remove('text-slate-400');
+      document.getElementById('playerBadge').textContent = `Step ${step} of 4`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closePlayer() {
+      document.getElementById('youtubeIframe').src = '';
+      switchTab('trainings');
+    }
+
+    function validateAndGoToFeedback() {
+      for (const q of activeTraining.questions) {
+        const checked = document.querySelector(`input[name="mcq_${q.qNo}"]:checked`);
+        if (!checked) {
+          alert(`Please answer Question ${q.qNo} before proceeding.`);
+          return;
+        }
+      }
+      goToStep(3);
+    }
+
+    function validateAndGoToDemographics() {
+      for (const fb of activeTraining.feedbacks) {
+        const checked = document.querySelector(`input[name="fb_${fb.fbNo}"]:checked`);
+        if (!checked) {
+          alert(`Please select feedback option for item ${fb.fbNo}.`);
+          return;
+        }
+      }
+      goToStep(4);
+    }
+
+    async function submitFinalAssessment() {
+      if (!compressedPhotoBase64 && !existingStaffPhotoUrl) {
+        alert('Photo is mandatory! Please upload your passport photograph before submitting.');
+        return;
+      }
+
+      const demo = {
+        fullName: document.getElementById('demoName').value.trim(),
+        mobile: document.getElementById('demoMobile').value.trim(),
+        age: document.getElementById('demoAge').value.trim(),
+        sex: document.getElementById('demoSex').value,
+        designation: document.getElementById('demoDesignation').value.trim(),
+        hospitalName: document.getElementById('demoHospital').value.trim(),
+        city: document.getElementById('demoCity').value.trim(),
+        address: document.getElementById('demoAddress').value.trim(),
+        photoBase64: compressedPhotoBase64,
+        existingPhotoUrl: existingStaffPhotoUrl
+      };
+
+      if (!demo.fullName || !demo.age || !demo.designation || !demo.hospitalName || !demo.city || !demo.address) {
+        alert('Please complete all mandatory demographic fields.');
+        return;
+      }
+
+      let answers = {};
+      activeTraining.questions.forEach(q => {
+        const checked = document.querySelector(`input[name="mcq_${q.qNo}"]:checked`);
+        if (checked) answers[String(q.qNo)] = checked.value;
+      });
+
+      let feedback = {};
+      activeTraining.feedbacks.forEach(fb => {
+        const checked = document.querySelector(`input[name="fb_${fb.fbNo}"]:checked`);
+        if (checked) feedback[String(fb.fbNo)] = checked.value;
+      });
+
+      showLoader('Uploading Photo, Grading Answers & Issuing Certificate...');
+      const res = await apiCall({
+        action: 'submitAssessment',
+        userId: currentUser.userId,
+        trainingId: activeTraining.trainingId,
+        answers,
+        feedback,
+        demographics: demo
+      });
+      hideLoader();
+
+      if (!res.success) {
+        alert('Submission error: ' + res.error);
+        return;
+      }
+
+      document.getElementById('youtubeIframe').src = '';
+      document.getElementById('view-player').classList.add('hidden');
+      document.getElementById('view-instantResult').classList.remove('hidden');
+
+      latestSubmittedResult = res.result;
+      allResults.push(res.result);
+      renderMyResults();
+      if (currentUser.isAdmin) renderAdminAnalytics();
+
+      const passed = res.result.Result_Status === 'PASS';
+      document.getElementById('resIcon').textContent = passed ? '🎉' : '📚';
+      document.getElementById('resHeading').textContent = passed ? 'Congratulations! Competency Certified' : 'Minimum 80% Required for Certificate';
+      document.getElementById('resSubtext').textContent = passed
+        ? `Certificate ID: ${res.result.Certificate_ID} • Valid Till: ${res.result.Valid_Till}`
+        : 'Please review the training video carefully and retake the assessment.';
+      document.getElementById('resScore').textContent = `${res.result.Score} / ${res.result.Total_Questions}`;
+      document.getElementById('resPercent').textContent = res.result.Percentage;
+      document.getElementById('resStatus').textContent = res.result.Result_Status;
+      document.getElementById('resStatus').className = `text-xl font-extrabold ${passed ? 'text-emerald-700' : 'text-amber-600'}`;
+
+      const certBtn = document.getElementById('btnDownloadLatestCert');
+      if (passed) certBtn.classList.remove('hidden');
+      else certBtn.classList.add('hidden');
+    }
+
+    function retestCurrent() {
+      if (activeTraining) startTraining(activeTraining.trainingId);
+    }
+
+    function openLatestCertificate() {
+      if (latestSubmittedResult) printCertificate(latestSubmittedResult);
+    }
+
+    function renderMyResults() {
+      const myRows = allResults.filter(r => r.Mobile_Number === currentUser.mobile).reverse();
+      const tbody = document.getElementById('myResultsTableBody');
+      if (myRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">No training assessments attempted yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = myRows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 text-xs">${r.Timestamp}</td>
+          <td class="p-3 font-bold text-slate-900">${r.Training_Title}</td>
+          <td class="p-3 text-xs">${r.Hospital_Name}</td>
+          <td class="p-3 font-bold">${r.Score}/${r.Total_Questions} (${r.Percentage})</td>
+          <td class="p-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${r.Result_Status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${r.Result_Status}
+            </span>
+          </td>
+          <td class="p-3">
+            ${r.Result_Status === 'PASS'
+              ? `<button onclick='printCertificate(${JSON.stringify(r).replace(/'/g, "&apos;")})' class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🎓 Certificate</button>`
+              : `<span class="text-xs text-slate-400">Retest Needed</span>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // CERTIFICATE GENERATOR (WITH STAFF PHOTO + QR CODE + UMBRELLA LOGO + KK SIGN)
+    function printCertificate(rec) {
+      const logoUrl = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
+      const signUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
+      const sigName = portalConfig.SIGNATORY_NAME || 'Dr. Kshitij Kumar';
+      const sigDesig = portalConfig.SIGNATORY_DESIGNATION || 'Principal Consultant & Medical Director, Umbrella Healthcare Consultancy';
+      const staffPhoto = rec.Photo_URL || '';
+
+      const baseUrl = window.location.href.split('?')[0];
+      const verifyUrl = `${baseUrl}?verify=${encodeURIComponent(rec.Certificate_ID)}`;
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(verifyUrl)}`;
+
+      document.getElementById('printArea').innerHTML = `
+        <div class="border-[10px] border-double border-red-900 p-7 relative bg-white">
+          <div class="flex items-center justify-between border-b-2 border-amber-500 pb-4">
+            <img src="${logoUrl}" alt="Umbrella Logo" class="h-20 object-contain" />
+            <div class="text-right">
+              <div class="text-xl font-extrabold text-red-900 tracking-wide">UMBRELLA HEALTHCARE CONSULTANCY</div>
+              <div class="text-xs font-semibold text-slate-600">Healthcare Quality, NABH / NABL Accreditation & Staff Competency Division</div>
+              <div class="text-[11px] text-amber-700 font-bold italic mt-0.5">"Always and Anywhere With You"</div>
+            </div>
+          </div>
+
+          <div class="my-6 flex flex-col md:flex-row items-center gap-6">
+            <!-- STAFF PASSPORT PHOTO -->
+            <div class="shrink-0 text-center">
+              <div class="w-28 h-32 border-2 border-red-900 rounded-xl overflow-hidden bg-slate-100 shadow-sm mx-auto">
+                ${staffPhoto
+                  ? `<img src="${staffPhoto}" alt="Staff Photo" class="w-full h-full object-cover" />`
+                  : `<div class="w-full h-full flex items-center justify-center text-[10px] text-slate-400 font-bold">VERIFIED STAFF</div>`
+                }
+              </div>
+              <div class="text-[10px] font-bold text-slate-500 mt-1">Candidate Photo</div>
+            </div>
+
+            <!-- MAIN CERTIFICATE TEXT -->
+            <div class="flex-1 text-center space-y-2.5">
+              <div class="inline-block bg-red-50 border border-red-200 text-red-900 text-xs font-extrabold uppercase tracking-widest px-4 py-1 rounded-full">
+                Certificate of Training & Competency
+              </div>
+              <p class="text-xs text-slate-600 pt-1">This is to certify that</p>
+              <h1 class="cert-font text-3xl font-bold text-slate-950 underline decoration-amber-500 decoration-2 underline-offset-8">
+                ${rec.Full_Name}
+              </h1>
+              <p class="text-xs font-semibold text-slate-700 pt-1">
+                Designation: <strong>${rec.Designation}</strong> &nbsp;|&nbsp; Organization: <strong>${rec.Hospital_Name}${rec.City ? ', ' + rec.City : ''}</strong>
+              </p>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                has successfully completed the structured training module and passed the competency evaluation with a score of
+                <strong class="text-red-900">${rec.Score}/${rec.Total_Questions} (${rec.Percentage})</strong> on the topic:
+              </p>
+              <div class="bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-5">
+                <h2 class="text-base font-extrabold text-red-900">${rec.Training_Title}</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 items-end pt-5 mt-5 border-t border-slate-200 text-xs">
+            <div class="space-y-1 text-slate-700">
+              <div><strong>Certificate ID:</strong> ${rec.Certificate_ID}</div>
+              <div><strong>Issue Date:</strong> ${rec.Timestamp}</div>
+              <div><strong>Valid Until:</strong> ${rec.Valid_Till}</div>
+            </div>
+            <div class="text-center">
+              <img src="${qrImgUrl}" alt="Verify QR" class="w-20 h-20 mx-auto border border-slate-300 p-1 rounded-lg" />
+              <div class="text-[9px] font-bold text-slate-500 mt-0.5">Scan to Verify Authenticity</div>
+            </div>
+            <div class="text-right">
+              <img src="${signUrl}" alt="Signature" class="h-14 ml-auto object-contain mb-1" />
+              <div class="font-extrabold text-slate-900">${sigName}</div>
+              <div class="text-[11px] text-slate-600">${sigDesig}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('printModalWrapper').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModalWrapper').classList.add('hidden');
+    }
+
+    // ADMIN ANALYTICS ENGINE
+    function populateAdminFilters() {
+      const hospitals = [...new Set(allResults.map(r => r.Hospital_Name).filter(Boolean))].sort();
+      const topics = [...new Set(allResults.map(r => r.Training_Title).filter(Boolean))].sort();
+      const designations = [...new Set(allResults.map(r => r.Designation).filter(Boolean))].sort();
+
+      document.getElementById('filterHospital').innerHTML = `<option value="ALL">All Hospitals (${hospitals.length})</option>` + hospitals.map(h => `<option value="${h}">${h}</option>`).join('');
+      document.getElementById('filterTraining').innerHTML = `<option value="ALL">All Trainings (${topics.length})</option>` + topics.map(t => `<option value="${t}">${t}</option>`).join('');
+      document.getElementById('filterDesignation').innerHTML = `<option value="ALL">All Designations (${designations.length})</option>` + designations.map(d => `<option value="${d}">${d}</option>`).join('');
+    }
+
+    function getFilteredAdminResults() {
+      const hosp = document.getElementById('filterHospital').value;
+      const top = document.getElementById('filterTraining').value;
+      const desig = document.getElementById('filterDesignation').value;
+      const q = (document.getElementById('filterStaffSearch').value || '').toLowerCase();
+
+      return allResults.filter(r => {
+        if (hosp !== 'ALL' && r.Hospital_Name !== hosp) return false;
+        if (top !== 'ALL' && r.Training_Title !== top) return false;
+        if (desig !== 'ALL' && r.Designation !== desig) return false;
+        if (q && !(r.Full_Name.toLowerCase().includes(q) || r.Mobile_Number.includes(q))) return false;
+        return true;
+      });
+    }
+
+    function renderAdminAnalytics() {
+      const filtered = getFilteredAdminResults();
+      const parsePct = (val) => Number(String(val || '0').replace('%', '')) || 0;
+
+      const staffMap = {};
+      filtered.forEach(r => {
+        const key = r.Mobile_Number || r.Full_Name;
+        if (!staffMap[key]) {
+          staffMap[key] = {
+            name: r.Full_Name,
+            mobile: r.Mobile_Number,
+            hospital: r.Hospital_Name,
+            city: r.City,
+            designation: r.Designation,
+            photo: r.Photo_URL || '',
+            attempts: [],
+            byTopic: {}
+          };
+        }
+        if (r.Photo_URL) staffMap[key].photo = r.Photo_URL;
+        staffMap[key].attempts.push(r);
+        if (!staffMap[key].byTopic[r.Training_Title]) staffMap[key].byTopic[r.Training_Title] = [];
+        staffMap[key].byTopic[r.Training_Title].push(parsePct(r.Percentage));
+      });
+
+      const staffList = Object.values(staffMap);
+      let totalImprovementSum = 0;
+      let improvementCount = 0;
+
+      staffList.forEach(st => {
+        let stImp = 0;
+        Object.values(st.byTopic).forEach(scores => {
+          if (scores.length > 1) {
+            const diff = scores[scores.length - 1] - scores[0];
+            stImp += diff;
+            totalImprovementSum += diff;
+            improvementCount++;
+          }
+        });
+        st.netImprovement = stImp;
+        st.avgScore = Math.round(st.attempts.reduce((acc, a) => acc + parsePct(a.Percentage), 0) / st.attempts.length);
+        st.certifiedCount = new Set(st.attempts.filter(a => a.Result_Status === 'PASS').map(a => a.Training_Title)).size;
+      });
+
+      const totalAttempts = filtered.length;
+      const passedCount = filtered.filter(r => r.Result_Status === 'PASS').length;
+      const avgScore = totalAttempts ? Math.round(filtered.reduce((a, b) => a + parsePct(b.Percentage), 0) / totalAttempts) : 0;
+      const avgImp = improvementCount ? Math.round(totalImprovementSum / improvementCount) : 0;
+
+      document.getElementById('kpiUniqueStaff').textContent = staffList.length;
+      document.getElementById('kpiTotalAttempts').textContent = totalAttempts;
+      document.getElementById('kpiPassed').textContent = passedCount;
+      document.getElementById('kpiAvgScore').textContent = avgScore + '%';
+      document.getElementById('kpiAvgImprovement').textContent = (avgImp >= 0 ? '+' : '') + avgImp + '%';
+
+      const topicGroups = {};
+      filtered.forEach(r => {
+        if (!topicGroups[r.Training_Title]) topicGroups[r.Training_Title] = { count: 0, pass: 0, sum: 0 };
+        topicGroups[r.Training_Title].count++;
+        if (r.Result_Status === 'PASS') topicGroups[r.Training_Title].pass++;
+        topicGroups[r.Training_Title].sum += parsePct(r.Percentage);
+      });
+      document.getElementById('topicAnalysisList').innerHTML = Object.entries(topicGroups).map(([title, d]) => {
+        const avg = Math.round(d.sum / d.count);
+        return `
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
+            <div>
+              <div class="font-bold text-slate-900">${title}</div>
+              <div class="text-[11px] text-slate-500">Attempts: ${d.count} • Passed: ${d.pass}</div>
+            </div>
+            <span class="font-extrabold px-2.5 py-1 rounded-lg ${avg >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">Avg ${avg}%</span>
+          </div>
+        `;
+      }).join('') || '<p class="text-slate-400">No data available.</p>';
+
+      const desigGroups = {};
+      filtered.forEach(r => {
+        const k = r.Designation || 'Unspecified';
+        if (!desigGroups[k]) desigGroups[k] = { count: 0, sum: 0 };
+        desigGroups[k].count++;
+        desigGroups[k].sum += parsePct(r.Percentage);
+      });
+      document.getElementById('designationAnalysisList').innerHTML = Object.entries(desigGroups).map(([des, d]) => {
+        const avg = Math.round(d.sum / d.count);
+        return `
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
+            <span class="font-bold text-slate-800">${des} (${d.count} attempts)</span>
+            <span class="font-extrabold text-red-800">Avg ${avg}%</span>
+          </div>
+        `;
+      }).join('') || '<p class="text-slate-400">No data available.</p>';
+
+      staffList.sort((a, b) => b.avgScore - a.avgScore);
+      document.getElementById('consolidatedStaffBody').innerHTML = staffList.map(st => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 flex items-center gap-2.5">
+            <img src="${st.photo || 'https://via.placeholder.com/40?text=Staff'}" class="w-9 h-9 rounded-full object-cover border border-slate-300 shrink-0" />
+            <div>
+              <div class="font-extrabold text-slate-900">${st.name}</div>
+              <div class="text-[11px] text-slate-500">📱 ${st.mobile}</div>
+            </div>
+          </td>
+          <td class="p-3">
+            <div class="font-semibold text-slate-800">${st.hospital}</div>
+            <div class="text-[11px] text-slate-500">${st.city || ''}</div>
+          </td>
+          <td class="p-3 font-medium">${st.designation}</td>
+          <td class="p-3 text-center font-bold">${st.attempts.length}</td>
+          <td class="p-3 text-center font-bold text-emerald-700">${st.certifiedCount}</td>
+          <td class="p-3 text-center">
+            <span class="px-2 py-0.5 rounded-full font-extrabold ${st.avgScore >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${st.avgScore}%
+            </span>
+          </td>
+          <td class="p-3 text-center font-extrabold ${st.netImprovement > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+            ${st.netImprovement > 0 ? '+' + st.netImprovement + '%' : '—'}
+          </td>
+          <td class="p-3 text-right">
+            <button onclick="openGiftModal('${st.mobile}', '${st.name.replace(/'/g, "\\'")}', '${st.hospital.replace(/'/g, "\\'")}', ${st.avgScore}, ${st.certifiedCount})"
+              class="bg-amber-500 hover:bg-amber-600 text-red-950 font-extrabold text-[11px] px-3 py-1.5 rounded-lg shadow-xs">
+              🎁 Send Gift / Msg
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-400">No staff records found for current filter.</td></tr>`;
+    }
+
+    // GIFT / APPRECIATION MODAL
+    function openGiftModal(mobile, name, hospital, avgScore, certCount) {
+      document.getElementById('giftMobile').value = mobile;
+      document.getElementById('giftName').value = name;
+      document.getElementById('giftHospital').value = hospital;
+      document.getElementById('giftTargetLabel').textContent = `${name} (${mobile}) — ${hospital}`;
+      document.getElementById('giftMessage').value = `Dear ${name}, congratulations on achieving an average score of ${avgScore}% across ${certCount} certified trainings at ${hospital}! Umbrella Healthcare Consultancy recognizes your dedication to patient safety and quality excellence.`;
+      document.getElementById('giftModal').classList.remove('hidden');
+    }
+
+    function closeGiftModal() {
+      document.getElementById('giftModal').classList.add('hidden');
+    }
+
+    async function submitStaffMessage() {
+      const payload = {
+        action: 'sendStaffMessage',
+        targetMobile: document.getElementById('giftMobile').value,
+        targetName: document.getElementById('giftName').value,
+        hospitalName: document.getElementById('giftHospital').value,
+        badgeType: document.getElementById('giftBadgeType').value,
+        title: document.getElementById('giftTitle').value,
+        message: document.getElementById('giftMessage').value,
+        rewardCode: document.getElementById('giftCode').value
+      };
+      showLoader('Sending Personalized Alert to Staff...');
+      const res = await apiCall(payload);
+      hideLoader();
+      if (res.success) {
+        closeGiftModal();
+        alert('Message & Gift alert sent! Staff will see it immediately on their Training Portal.');
+      }
+    }
+
+    function sendWhatsAppDirect() {
+      const mob = document.getElementById('giftMobile').value.replace(/\D/g, '');
+      const title = document.getElementById('giftTitle').value;
+      const msg = document.getElementById('giftMessage').value;
+      const code = document.getElementById('giftCode').value;
+      const fullText = `*${title}*\n\n${msg}${code ? `\n*Reward Code:* ${code}` : ''}\n\n— Umbrella Healthcare Consultancy`;
+      window.open(`https://wa.me/91${mob.slice(-10)}?text=${encodeURIComponent(fullText)}`, '_blank');
+    }
+
+    // HOSPITAL LETTERHEAD PDF REPORT EXPORT
+    function openLetterheadExportModal() {
+      const sel = document.getElementById('lhTemplateSelect');
+      sel.innerHTML = `<option value="CUSTOM">-- Custom / Selected Filter Hospital --</option>` +
+        allLetterheads.map((lh, i) => `<option value="${i}">${lh.Hospital_Name}</option>`).join('');
+
+      const currentHospFilter = document.getElementById('filterHospital').value;
+      const matchedIdx = allLetterheads.findIndex(l => l.Hospital_Name.toLowerCase() === currentHospFilter.toLowerCase());
+      if (matchedIdx >= 0) {
+        sel.value = String(matchedIdx);
+        applySavedLetterhead();
+      } else {
+        document.getElementById('lhHospName').value = currentHospFilter !== 'ALL' ? currentHospFilter : 'HOSPITAL TRAINING & COMPETENCY AUDIT REPORT';
+        document.getElementById('lhSubTitle').value = 'NABH Quality Improvement & Staff Training Record';
+        document.getElementById('lhAddress').value = '';
+        document.getElementById('lhContact').value = '';
+        document.getElementById('lhLogoUrl').value = '';
+      }
+      document.getElementById('letterheadModal').classList.remove('hidden');
+    }
+
+    function applySavedLetterhead() {
+      const val = document.getElementById('lhTemplateSelect').value;
+      if (val === 'CUSTOM') return;
+      const lh = allLetterheads[Number(val)];
+      if (!lh) return;
+      document.getElementById('lhHospName').value = lh.Hospital_Name || '';
+      document.getElementById('lhSubTitle').value = lh.Sub_Title || '';
+      document.getElementById('lhAddress').value = lh.Full_Address || '';
+      document.getElementById('lhContact').value = lh.Contact_Details || '';
+      document.getElementById('lhLogoUrl').value = lh.Logo_or_Banner_URL || '';
+    }
+
+    function closeLetterheadModal() {
+      document.getElementById('letterheadModal').classList.add('hidden');
+    }
+
+    function generatePrintableReport() {
+      closeLetterheadModal();
+      const filtered = getFilteredAdminResults();
+      const hName = document.getElementById('lhHospName').value;
+      const hSub = document.getElementById('lhSubTitle').value;
+      const hAddr = document.getElementById('lhAddress').value;
+      const hCont = document.getElementById('lhContact').value;
+      const hLogo = document.getElementById('lhLogoUrl').value;
+      const signUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
+      const umbLogo = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
+
+      const parsePct = (v) => Number(String(v || '0').replace('%', '')) || 0;
+      const total = filtered.length;
+      const passed = filtered.filter(r => r.Result_Status === 'PASS').length;
+      const avg = total ? Math.round(filtered.reduce((a, b) => a + parsePct(b.Percentage), 0) / total) : 0;
+
+      document.getElementById('printArea').innerHTML = `
+        <div class="space-y-6 text-slate-900">
+          <div class="border-b-4 border-red-900 pb-4 flex items-center justify-between gap-4">
+            ${hLogo ? `<img src="${hLogo}" class="h-16 object-contain" />` : ''}
+            <div class="flex-1 text-center">
+              <h1 class="text-2xl font-extrabold uppercase text-red-950 tracking-wide">${hName}</h1>
+              ${hSub ? `<p class="text-xs font-bold text-slate-700">${hSub}</p>` : ''}
+              ${hAddr ? `<p class="text-xs text-slate-600 mt-0.5">${hAddr}</p>` : ''}
+              ${hCont ? `<p class="text-[11px] font-semibold text-slate-600">${hCont}</p>` : ''}
+            </div>
+            <img src="${umbLogo}" class="h-14 object-contain" />
+          </div>
+
+          <div class="flex justify-between items-center text-xs bg-slate-100 p-3 rounded-lg">
+            <div><strong>Document:</strong> Staff Training Evaluation & Competency Audit Register</div>
+            <div><strong>Report Date:</strong> ${new Date().toLocaleDateString('en-IN')}</div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3 text-center">
+            <div class="border border-slate-300 p-3 rounded-lg">
+              <div class="text-[10px] font-bold text-slate-500">TOTAL EVALUATIONS</div>
+              <div class="text-xl font-extrabold">${total}</div>
+            </div>
+            <div class="border border-slate-300 p-3 rounded-lg">
+              <div class="text-[10px] font-bold text-slate-500">CERTIFIED (≥80%)</div>
+              <div class="text-xl font-extrabold text-emerald-700">${passed}</div>
+            </div>
+            <div class="border border-slate-300 p-3 rounded-lg">
+              <div class="text-[10px] font-bold text-slate-500">PASS RATE</div>
+              <div class="text-xl font-extrabold">${total ? Math.round((passed / total) * 100) : 0}%</div>
+            </div>
+            <div class="border border-slate-300 p-3 rounded-lg">
+              <div class="text-[10px] font-bold text-slate-500">AVERAGE SCORE</div>
+              <div class="text-xl font-extrabold text-red-900">${avg}%</div>
+            </div>
+          </div>
+
+          <table class="w-full border-collapse border border-slate-300 text-[11px]">
+            <thead>
+              <tr class="bg-red-900 text-white">
+                <th class="border border-slate-300 p-2">#</th>
+                <th class="border border-slate-300 p-2">Date</th>
+                <th class="border border-slate-300 p-2">Staff Name</th>
+                <th class="border border-slate-300 p-2">Designation</th>
+                <th class="border border-slate-300 p-2">Training Topic</th>
+                <th class="border border-slate-300 p-2">Score</th>
+                <th class="border border-slate-300 p-2">Status</th>
+                <th class="border border-slate-300 p-2">Certificate ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-300 p-1.5 text-center">${i + 1}</td>
+                  <td class="border border-slate-300 p-1.5">${r.Timestamp}</td>
+                  <td class="border border-slate-300 p-1.5 font-bold">${r.Full_Name}<br/><span class="font-normal text-[10px]">${r.Mobile_Number}</span></td>
+                  <td class="border border-slate-300 p-1.5">${r.Designation}</td>
+                  <td class="border border-slate-300 p-1.5">${r.Training_Title}</td>
+                  <td class="border border-slate-300 p-1.5 text-center font-bold">${r.Score}/${r.Total_Questions} (${r.Percentage})</td>
+                  <td class="border border-slate-300 p-1.5 text-center font-bold">${r.Result_Status}</td>
+                  <td class="border border-slate-300 p-1.5 text-center">${r.Certificate_ID}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="flex justify-between items-end pt-8 mt-8 border-t border-slate-300 text-xs">
+            <div>
+              <div class="font-bold">Hospital Quality Manager / HR Signature</div>
+              <div class="text-slate-500 mt-6">Stamp & Date</div>
+            </div>
+            <div class="text-right">
+              <img src="${signUrl}" class="h-12 ml-auto object-contain mb-1" />
+              <div class="font-extrabold">${portalConfig.SIGNATORY_NAME || 'Dr. Kshitij Kumar'}</div>
+              <div class="text-[10px] text-slate-600">${portalConfig.SIGNATORY_DESIGNATION || 'Principal Consultant & Medical Director, Umbrella Healthcare Consultancy'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('printModalWrapper').classList.remove('hidden');
+    }
+
+    async function apiCall(payload) {
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return await response.json();
+      } catch (err) {
+        return { success: false, error: err.message };
+      }
+    }
+
+    function showLoader(text) {
+      document.getElementById('loaderText').textContent = text || 'Loading...';
+      document.getElementById('loaderOverlay').classList.remove('hidden');
+    }
+
+    function hideLoader() {
+      document.getElementById('loaderOverlay').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
