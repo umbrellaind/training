@@ -239,7 +239,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
-            <input type="tel" id="demoMobile" autocomplete="off" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50" />
+            <input type="tel" id="demoMobile" readonly required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-100 text-slate-600 cursor-not-allowed" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Age (Years) *</label>
@@ -664,6 +664,7 @@
       showLoader(forceRefresh ? 'Syncing new trainings from Google Sheet...' : 'Loading Trainings & Records...');
       const res = await apiCall({
         action: 'getPortalData',
+        userId: currentUser.userId,
         mobile: currentUser.mobile,
         isAdmin: currentUser.isAdmin,
         forceRefresh: forceRefresh
@@ -770,6 +771,24 @@
       }
     }
 
+    function normPhone(p) {
+      const digits = String(p || '').replace(/\D/g, '');
+      return digits.length >= 10 ? digits.slice(-10) : digits;
+    }
+
+    function isSameStaffRecord(rec, user) {
+      if (!rec || !user) return false;
+      if (user.userId && rec.User_ID && String(rec.User_ID).trim().toUpperCase() === String(user.userId).trim().toUpperCase()) {
+        return true;
+      }
+      const uMob = normPhone(user.mobile);
+      const rMob = normPhone(rec.Mobile_Number);
+      if (uMob && rMob && uMob === rMob) return true;
+      const uName = String(user.fullName || '').trim().toLowerCase();
+      const rName = String(rec.Full_Name || '').trim().toLowerCase();
+      return Boolean(uName && rName && uName === rName);
+    }
+
     function renderTrainingsGrid() {
       const q = (document.getElementById('searchTraining').value || '').toLowerCase();
       const grid = document.getElementById('trainingsGrid');
@@ -781,7 +800,7 @@
       }
 
       grid.innerHTML = filtered.map(t => {
-        const myCert = allResults.find(r => r.Mobile_Number === currentUser.mobile && r.Training_ID === t.trainingId && r.Result_Status === 'PASS');
+        const myCert = allResults.find(r => isSameStaffRecord(r, currentUser) && r.Training_ID === t.trainingId && r.Result_Status === 'PASS');
         const isPendingVid = !t.hasValidVideo;
 
         return `
@@ -870,7 +889,7 @@
 
       compressedPhotoBase64 = '';
       existingStaffPhotoUrl = '';
-      const prevSub = [...allResults].reverse().find(r => r.Mobile_Number === currentUser.mobile && r.Photo_URL);
+      const prevSub = [...allResults].reverse().find(r => isSameStaffRecord(r, currentUser) && r.Photo_URL);
       if (prevSub && prevSub.Photo_URL) {
         existingStaffPhotoUrl = prevSub.Photo_URL;
         document.getElementById('photoPreviewImg').src = prevSub.Photo_URL;
@@ -1053,7 +1072,7 @@
     }
 
     function renderMyResults() {
-      savedMyCertificates = allResults.filter(r => r.Mobile_Number === currentUser.mobile).slice().reverse();
+      savedMyCertificates = allResults.filter(r => isSameStaffRecord(r, currentUser)).slice().reverse();
       const tbody = document.getElementById('myResultsTableBody');
       if (savedMyCertificates.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No training assessments attempted yet.</td></tr>`;
