@@ -235,15 +235,15 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Full Name (As required on Certificate) *</label>
-            <input type="text" id="demoName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="demoName" name="cert_candidate_full_name" autocomplete="off" required placeholder="Type exact name for certificate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
-            <input type="tel" id="demoMobile" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50" />
+            <input type="tel" id="demoMobile" autocomplete="off" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Age (Years) *</label>
-            <input type="number" id="demoAge" min="18" max="80" required placeholder="e.g. 28" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" id="demoAge" min="18" max="80" autocomplete="off" required placeholder="e.g. 28" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Sex / Gender *</label>
@@ -255,19 +255,19 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Designation / Role *</label>
-            <input type="text" id="demoDesignation" required placeholder="e.g. Staff Nurse, Doctor, Lab Tech" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="demoDesignation" autocomplete="off" required placeholder="e.g. Staff Nurse, Doctor, Lab Tech" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Hospital / Organization Name *</label>
-            <input type="text" id="demoHospital" required placeholder="e.g. Krishna Super Speciality Hospital" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="demoHospital" autocomplete="off" required placeholder="e.g. Krishna Super Speciality Hospital" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">City *</label>
-            <input type="text" id="demoCity" required placeholder="e.g. Kanpur" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="demoCity" autocomplete="off" required placeholder="e.g. Kanpur" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Full Address *</label>
-            <input type="text" id="demoAddress" required placeholder="House/Ward, Area, State" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="demoAddress" autocomplete="off" required placeholder="House/Ward, Area, State" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
         </div>
         <div class="flex justify-between pt-4 border-t border-slate-200">
@@ -320,6 +320,7 @@
             <thead>
               <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
                 <th class="p-3">Date</th>
+                <th class="p-3">Candidate Name</th>
                 <th class="p-3">Training Topic</th>
                 <th class="p-3">Hospital</th>
                 <th class="p-3">Score</th>
@@ -535,7 +536,7 @@
   </div>
 
   <script>
-    // APNA APPS SCRIPT WEB APP URL YAHAN PASTE KAREIN
+    // APPS SCRIPT WEB APP URL
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVU2Ny8DSqWPKEt2TQMQrfnAmtRbbHOY-s0E6mGYP65jI-6lKhq-fhK2CuNCYXfW2OzA/exec';
 
     let currentUser = null;
@@ -546,6 +547,7 @@
     let allMessages = [];
     let activeTraining = null;
     let latestSubmittedResult = null;
+    let savedMyCertificates = [];
     let compressedPhotoBase64 = '';
     let existingStaffPhotoUrl = '';
 
@@ -705,6 +707,8 @@
 
     function logoutPortal() {
       currentUser = null;
+      latestSubmittedResult = null;
+      savedMyCertificates = [];
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('userControls').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
@@ -855,11 +859,14 @@
         </div>
       `).join('');
 
-      // Pre-fill Demographics & Previous Photo if available
-      document.getElementById('demoName').value = currentUser.fullName || '';
+      // PERMANENT FIX: Keep #demoName blank so candidate types their exact name without browser autofill/admin bleed
+      document.getElementById('demoName').value = '';
       document.getElementById('demoMobile').value = currentUser.mobile || '';
       document.getElementById('demoHospital').value = (currentUser.hospitalName && currentUser.hospitalName !== '.') ? currentUser.hospitalName : '';
       document.getElementById('demoDesignation').value = currentUser.role || '';
+      document.getElementById('demoAge').value = '';
+      document.getElementById('demoCity').value = '';
+      document.getElementById('demoAddress').value = '';
 
       compressedPhotoBase64 = '';
       existingStaffPhotoUrl = '';
@@ -952,8 +959,10 @@
         return;
       }
 
+      const enteredCandidateName = document.getElementById('demoName').value.trim();
+
       const demo = {
-        fullName: document.getElementById('demoName').value.trim(),
+        fullName: enteredCandidateName,
         mobile: document.getElementById('demoMobile').value.trim(),
         age: document.getElementById('demoAge').value.trim(),
         sex: document.getElementById('demoSex').value,
@@ -966,7 +975,7 @@
       };
 
       if (!demo.fullName || !demo.age || !demo.designation || !demo.hospitalName || !demo.city || !demo.address) {
-        alert('Please complete all mandatory demographic fields.');
+        alert('Please complete all mandatory demographic fields including Full Name.');
         return;
       }
 
@@ -1002,20 +1011,26 @@
       document.getElementById('view-player').classList.add('hidden');
       document.getElementById('view-instantResult').classList.remove('hidden');
 
-      latestSubmittedResult = res.result;
-      allResults.push(res.result);
+      // Lock the exact candidate name entered in Step 4 onto the certificate record
+      const verifiedRecord = {
+        ...res.result,
+        Full_Name: enteredCandidateName
+      };
+
+      latestSubmittedResult = verifiedRecord;
+      allResults.push(verifiedRecord);
       renderMyResults();
       if (currentUser.isAdmin) renderAdminAnalytics();
 
-      const passed = res.result.Result_Status === 'PASS';
+      const passed = verifiedRecord.Result_Status === 'PASS';
       document.getElementById('resIcon').textContent = passed ? '🎉' : '📚';
       document.getElementById('resHeading').textContent = passed ? 'Congratulations! Competency Certified' : 'Minimum 80% Required for Certificate';
       document.getElementById('resSubtext').textContent = passed
-        ? `Certificate ID: ${res.result.Certificate_ID} • Valid Till: ${res.result.Valid_Till}`
+        ? `Candidate: ${verifiedRecord.Full_Name} • Certificate ID: ${verifiedRecord.Certificate_ID} • Valid Till: ${verifiedRecord.Valid_Till}`
         : 'Please review the training video carefully and retake the assessment.';
-      document.getElementById('resScore').textContent = `${res.result.Score} / ${res.result.Total_Questions}`;
-      document.getElementById('resPercent').textContent = res.result.Percentage;
-      document.getElementById('resStatus').textContent = res.result.Result_Status;
+      document.getElementById('resScore').textContent = `${verifiedRecord.Score} / ${verifiedRecord.Total_Questions}`;
+      document.getElementById('resPercent').textContent = verifiedRecord.Percentage;
+      document.getElementById('resStatus').textContent = verifiedRecord.Result_Status;
       document.getElementById('resStatus').className = `text-xl font-extrabold ${passed ? 'text-emerald-700' : 'text-amber-600'}`;
 
       const certBtn = document.getElementById('btnDownloadLatestCert');
@@ -1031,16 +1046,23 @@
       if (latestSubmittedResult) printCertificate(latestSubmittedResult);
     }
 
+    function openSavedCertByIndex(idx) {
+      if (savedMyCertificates[idx]) {
+        printCertificate(savedMyCertificates[idx]);
+      }
+    }
+
     function renderMyResults() {
-      const myRows = allResults.filter(r => r.Mobile_Number === currentUser.mobile).reverse();
+      savedMyCertificates = allResults.filter(r => r.Mobile_Number === currentUser.mobile).slice().reverse();
       const tbody = document.getElementById('myResultsTableBody');
-      if (myRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">No training assessments attempted yet.</td></tr>`;
+      if (savedMyCertificates.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No training assessments attempted yet.</td></tr>`;
         return;
       }
-      tbody.innerHTML = myRows.map(r => `
+      tbody.innerHTML = savedMyCertificates.map((r, idx) => `
         <tr class="hover:bg-slate-50">
           <td class="p-3 text-xs">${r.Timestamp}</td>
+          <td class="p-3 font-bold text-slate-800">${r.Full_Name}</td>
           <td class="p-3 font-bold text-slate-900">${r.Training_Title}</td>
           <td class="p-3 text-xs">${r.Hospital_Name}</td>
           <td class="p-3 font-bold">${r.Score}/${r.Total_Questions} (${r.Percentage})</td>
@@ -1051,7 +1073,7 @@
           </td>
           <td class="p-3">
             ${r.Result_Status === 'PASS'
-              ? `<button onclick='printCertificate(${JSON.stringify(r).replace(/'/g, "&apos;")})' class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🎓 Certificate</button>`
+              ? `<button onclick="openSavedCertByIndex(${idx})" class="bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🎓 Certificate</button>`
               : `<span class="text-xs text-slate-400">Retest Needed</span>`
             }
           </td>
@@ -1059,13 +1081,14 @@
       `).join('');
     }
 
-    // CERTIFICATE GENERATOR (WITH STAFF PHOTO + QR CODE + UMBRELLA LOGO + KK SIGN)
+    // CERTIFICATE GENERATOR (WITH CANDIDATE NAME LOCK + STAFF PHOTO + QR CODE + UMBRELLA LOGO + KK SIGN)
     function printCertificate(rec) {
       const logoUrl = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
       const signUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
       const sigName = portalConfig.SIGNATORY_NAME || 'Dr. Kshitij Kumar';
       const sigDesig = portalConfig.SIGNATORY_DESIGNATION || 'Principal Consultant & Medical Director, Umbrella Healthcare Consultancy';
       const staffPhoto = rec.Photo_URL || '';
+      const candidateName = String(rec.Full_Name || rec.fullName || '').trim();
 
       const baseUrl = window.location.href.split('?')[0];
       const verifyUrl = `${baseUrl}?verify=${encodeURIComponent(rec.Certificate_ID)}`;
@@ -1101,7 +1124,7 @@
               </div>
               <p class="text-xs text-slate-600 pt-1">This is to certify that</p>
               <h1 class="cert-font text-3xl font-bold text-slate-950 underline decoration-amber-500 decoration-2 underline-offset-8">
-                ${rec.Full_Name}
+                ${candidateName}
               </h1>
               <p class="text-xs font-semibold text-slate-700 pt-1">
                 Designation: <strong>${rec.Designation}</strong> &nbsp;|&nbsp; Organization: <strong>${rec.Hospital_Name}${rec.City ? ', ' + rec.City : ''}</strong>
@@ -1186,6 +1209,7 @@
             byTopic: {}
           };
         }
+        if (r.Full_Name) staffMap[key].name = r.Full_Name;
         if (r.Photo_URL) staffMap[key].photo = r.Photo_URL;
         staffMap[key].attempts.push(r);
         if (!staffMap[key].byTopic[r.Training_Title]) staffMap[key].byTopic[r.Training_Title] = [];
