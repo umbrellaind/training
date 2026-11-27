@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Training Certificate • Umbrella Healthcare Consultancy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #0f172a; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- HEADER -->
+  <header class="bg-gradient-to-r from-red-900 via-red-800 to-red-900 text-white shadow-lg">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="https://drive.google.com/thumbnail?id=1WZm8Ycvv62ppRSQkGQ22Vv2wnwiN8n9u&sz=w400"
+             onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1WZm8Ycvv62ppRSQkGQ22Vv2wnwiN8n9u';"
+             alt="Umbrella Logo" class="h-11 w-11 rounded-xl bg-white p-1 object-contain shadow" />
+        <div>
+          <h1 class="text-base md:text-xl font-extrabold tracking-tight">Umbrella Certificate Verification Portal</h1>
+          <p class="text-xs text-amber-200 font-medium">Official Competency & Training Authenticity Check • Always and Anywhere With You</p>
+        </div>
+      </div>
+      <a href="index.html" class="hidden sm:inline-block bg-red-950/60 hover:bg-red-950 border border-red-400/30 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+        Staff Portal →
+      </a>
+    </div>
+  </header>
+
+  <!-- VERIFIER CARD -->
+  <main class="flex-1 flex items-center justify-center p-4">
+    <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 to-slate-800 p-6 text-center text-white">
+        <div class="h-14 w-14 mx-auto rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl font-extrabold shadow-md mb-3">
+          🛡️
+        </div>
+        <h2 class="text-xl font-extrabold">Verify Training Certificate</h2>
+        <p class="text-xs text-slate-300 mt-1">Enter the Certificate Number printed on the certificate to confirm its authenticity.</p>
+      </div>
+
+      <div class="p-6 md:p-8 space-y-5">
+        <form onsubmit="handleVerifySubmit(event)" class="space-y-3">
+          <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide">Certificate Number</label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="certInput" required placeholder="e.g. UMB-CERT-2026-91670"
+                   class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-red-800 outline-none text-sm font-extrabold uppercase tracking-wider" />
+            <button type="submit" id="verifyBtn"
+                    class="bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm px-6 py-3 rounded-xl shadow-md transition">
+              Verify Now
+            </button>
+          </div>
+        </form>
+
+        <!-- LOADER -->
+        <div id="verifyLoader" class="hidden flex items-center justify-center gap-2.5 py-4 text-xs font-bold text-slate-600">
+          <div class="w-5 h-5 border-2 border-red-800 border-t-transparent rounded-full animate-spin"></div>
+          <span>Checking Umbrella Healthcare Consultancy Official Records...</span>
+        </div>
+
+        <!-- RESULT BOX -->
+        <div id="verifyOutput" class="hidden rounded-2xl p-5 border-2 text-sm space-y-3"></div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed">
+          <strong class="text-slate-800">For Hospitals, HR & NABH Assessors:</strong> Every certificate issued through the Umbrella Unified Training Portal carries a unique Certificate ID and QR code linked directly to our central evaluation database.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white">
+    © Umbrella Healthcare Consultancy • Quality, NABH/NABL Accreditation & Staff Competency Division
+  </footer>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVU2Ny8DSqWPKEt2TQMQrfnAmtRbbHOY-s0E6mGYP65jI-6lKhq-fhK2CuNCYXfW2OzA/exec';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const cert = params.get('cert') || params.get('verify') || '';
+      if (cert) {
+        document.getElementById('certInput').value = cert.trim();
+        runVerification(cert.trim());
+      }
+    });
+
+    function handleVerifySubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('certInput').value.trim();
+      if (val) runVerification(val);
+    }
+
+    async function runVerification(certId) {
+      const loader = document.getElementById('verifyLoader');
+      const out = document.getElementById('verifyOutput');
+      const btn = document.getElementById('verifyBtn');
+
+      out.classList.add('hidden');
+      loader.classList.remove('hidden');
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verifyCertificate', certId: certId })
+        });
+        const res = await response.json();
+
+        loader.classList.add('hidden');
+        btn.disabled = false;
+        out.classList.remove('hidden');
+
+        if (res.success && res.valid && res.certificate) {
+          const c = res.certificate;
+          out.className = 'rounded-2xl p-5 border-2 border-emerald-500 bg-emerald-50 text-sm space-y-3';
+          out.innerHTML = `
+            <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-base">
+              <span>✅ VALID ORIGINAL CERTIFICATE</span>
+            </div>
+            <div class="border-t border-emerald-200 pt-3 space-y-2 text-slate-800 text-xs sm:text-sm">
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Certificate Number:</span> <strong class="font-extrabold text-slate-950">${c.certificateId}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Candidate Name:</span> <strong class="font-extrabold text-slate-950">${c.fullName}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Training Topic:</span> <strong class="text-right">${c.trainingTitle}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Score & Percentage:</span> <strong class="text-emerald-800 font-extrabold">${c.score} (${c.percentage})</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Issue Date:</span> <strong>${c.issueDate}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500 font-semibold">Valid Till:</span> <strong>${c.validTill}</strong></div>
+            </div>
+          `;
+        } else {
+          out.className = 'rounded-2xl p-5 border-2 border-red-400 bg-red-50 text-sm space-y-1.5';
+          out.innerHTML = `
+            <div class="text-red-800 font-extrabold text-base">❌ INVALID / RECORD NOT FOUND</div>
+            <p class="text-xs text-red-700">No valid passing certificate matches <strong>${certId}</strong> in Umbrella Healthcare Consultancy records. Please verify the Certificate Number and try again.</p>
+          `;
+        }
+      } catch (err) {
+        loader.classList.add('hidden');
+        btn.disabled = false;
+        out.classList.remove('hidden');
+        out.className = 'rounded-2xl p-4 border-2 border-red-400 bg-red-50 text-xs text-red-800 font-bold';
+        out.textContent = 'Connection error while verifying certificate: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
