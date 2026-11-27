@@ -539,6 +539,64 @@
     // APPS SCRIPT WEB APP URL
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVU2Ny8DSqWPKEt2TQMQrfnAmtRbbHOY-s0E6mGYP65jI-6lKhq-fhK2CuNCYXfW2OzA/exec';
 
+    // ROBUST PERCENTAGE CALCULATOR (Fixes Google Sheets 1 -> 100% / 0.8 -> 80% float issue)
+    function getRecordPercentage(rec) {
+      if (!rec) return 0;
+      const score = Number(rec.Score);
+      const total = Number(rec.Total_Questions);
+      if (!isNaN(score) && !isNaN(total) && total > 0) {
+        return Math.round((score / total) * 100);
+      }
+      const rawStr = String(rec.Percentage || '0').trim();
+      if (rawStr.endsWith('%')) {
+        const n = parseFloat(rawStr.replace('%', ''));
+        return isNaN(n) ? 0 : Math.round(n);
+      }
+      const num = parseFloat(rawStr);
+      if (isNaN(num)) return 0;
+      if (num > 0 && num <= 1) return Math.round(num * 100);
+      return Math.round(num);
+    }
+
+    // GOOGLE DRIVE IMAGE URL NORMALIZER + MULTI-FALLBACK (Fixes Drive Logo/Photo not displaying on external sites)
+    function extractDriveFileId(url) {
+      const s = String(url || '').trim();
+      if (!s) return '';
+      let m = s.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/);
+      if (m) return m[1];
+      m = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      if (m) return m[1];
+      m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+      if (m) return m[1];
+      return '';
+    }
+
+    function normalizeDriveImgUrl(url, size = 'w1000') {
+      const clean = String(url || '').trim();
+      if (!clean) return '';
+      const id = extractDriveFileId(clean);
+      if (id) {
+        return `https://drive.google.com/thumbnail?id=${id}&sz=${size}`;
+      }
+      return clean;
+    }
+
+    function handleDriveImgError(imgEl, originalUrl) {
+      const step = Number(imgEl.dataset.fallbackStep || '0');
+      const id = extractDriveFileId(originalUrl);
+      if (id && step === 0) {
+        imgEl.dataset.fallbackStep = '1';
+        imgEl.src = `https://lh3.googleusercontent.com/d/${id}`;
+        return;
+      }
+      if (id && step === 1) {
+        imgEl.dataset.fallbackStep = '2';
+        imgEl.src = `https://drive.google.com/uc?export=view&id=${id}`;
+        return;
+      }
+      imgEl.style.display = 'none';
+    }
+
     let currentUser = null;
     let portalConfig = {};
     let allTrainings = [];
@@ -683,7 +741,7 @@
       allMessages = res.messages || [];
 
       if (portalConfig.LOGO_GIF_URL) {
-        document.getElementById('headerLogo').src = portalConfig.LOGO_GIF_URL;
+        document.getElementById('headerLogo').src = normalizeDriveImgUrl(portalConfig.LOGO_GIF_URL, 'w400');
       }
 
       if (currentUser.isAdmin) {
@@ -808,7 +866,7 @@
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-[11px] font-bold bg-red-50 text-red-800 px-2.5 py-0.5 rounded-full">${t.category}</span>
-                ${myCert ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✓ Certified (${myCert.Percentage})</span>` : ''}
+                ${myCert ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✓ Certified (${getRecordPercentage(myCert)}%)</span>` : ''}
                 ${isPendingVid ? `<span class="text-[11px] font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">Hidden (No Video)</span>` : ''}
               </div>
               <h3 class="text-base font-extrabold text-slate-900 leading-snug">${t.title}</h3>
@@ -892,7 +950,7 @@
       const prevSub = [...allResults].reverse().find(r => isSameStaffRecord(r, currentUser) && r.Photo_URL);
       if (prevSub && prevSub.Photo_URL) {
         existingStaffPhotoUrl = prevSub.Photo_URL;
-        document.getElementById('photoPreviewImg').src = prevSub.Photo_URL;
+        document.getElementById('photoPreviewImg').src = normalizeDriveImgUrl(prevSub.Photo_URL, 'w400');
         document.getElementById('photoPreviewImg').classList.remove('hidden');
         document.getElementById('photoPlaceholderTxt').classList.add('hidden');
       } else {
@@ -1048,7 +1106,7 @@
         ? `Candidate: ${verifiedRecord.Full_Name} • Certificate ID: ${verifiedRecord.Certificate_ID} • Valid Till: ${verifiedRecord.Valid_Till}`
         : 'Please review the training video carefully and retake the assessment.';
       document.getElementById('resScore').textContent = `${verifiedRecord.Score} / ${verifiedRecord.Total_Questions}`;
-      document.getElementById('resPercent').textContent = verifiedRecord.Percentage;
+      document.getElementById('resPercent').textContent = getRecordPercentage(verifiedRecord) + '%';
       document.getElementById('resStatus').textContent = verifiedRecord.Result_Status;
       document.getElementById('resStatus').className = `text-xl font-extrabold ${passed ? 'text-emerald-700' : 'text-amber-600'}`;
 
@@ -1084,7 +1142,7 @@
           <td class="p-3 font-bold text-slate-800">${r.Full_Name}</td>
           <td class="p-3 font-bold text-slate-900">${r.Training_Title}</td>
           <td class="p-3 text-xs">${r.Hospital_Name}</td>
-          <td class="p-3 font-bold">${r.Score}/${r.Total_Questions} (${r.Percentage})</td>
+          <td class="p-3 font-bold">${r.Score}/${r.Total_Questions} (${getRecordPercentage(r)}%)</td>
           <td class="p-3">
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${r.Result_Status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
               ${r.Result_Status}
@@ -1102,21 +1160,25 @@
 
     // CERTIFICATE GENERATOR (WITH CANDIDATE NAME LOCK + STAFF PHOTO + QR CODE + UMBRELLA LOGO + KK SIGN)
     function printCertificate(rec) {
-      const logoUrl = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
-      const signUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
+      const rawLogoUrl = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
+      const rawSignUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
+      const logoUrl = normalizeDriveImgUrl(rawLogoUrl, 'w1000');
+      const signUrl = normalizeDriveImgUrl(rawSignUrl, 'w1000');
       const sigName = portalConfig.SIGNATORY_NAME || 'Dr. Kshitij Kumar';
       const sigDesig = portalConfig.SIGNATORY_DESIGNATION || 'Principal Consultant & Medical Director, Umbrella Healthcare Consultancy';
-      const staffPhoto = rec.Photo_URL || '';
+      const rawStaffPhoto = rec.Photo_URL || '';
+      const staffPhoto = normalizeDriveImgUrl(rawStaffPhoto, 'w400');
       const candidateName = String(rec.Full_Name || rec.fullName || '').trim();
+      const certPct = getRecordPercentage(rec) + '%';
 
-      const baseUrl = window.location.href.split('?')[0];
-      const verifyUrl = `${baseUrl}?verify=${encodeURIComponent(rec.Certificate_ID)}`;
+      const baseDir = window.location.href.split('?')[0].replace(/\/[^\/]*$/, '/');
+      const verifyUrl = `${baseDir}verify.html?cert=${encodeURIComponent(rec.Certificate_ID)}`;
       const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(verifyUrl)}`;
 
       document.getElementById('printArea').innerHTML = `
         <div class="border-[10px] border-double border-red-900 p-7 relative bg-white">
           <div class="flex items-center justify-between border-b-2 border-amber-500 pb-4">
-            <img src="${logoUrl}" alt="Umbrella Logo" class="h-20 object-contain" />
+            <img src="${logoUrl}" onerror="handleDriveImgError(this, '${rawLogoUrl}')" alt="Umbrella Logo" class="h-20 object-contain" />
             <div class="text-right">
               <div class="text-xl font-extrabold text-red-900 tracking-wide">UMBRELLA HEALTHCARE CONSULTANCY</div>
               <div class="text-xs font-semibold text-slate-600">Healthcare Quality, NABH / NABL Accreditation & Staff Competency Division</div>
@@ -1129,7 +1191,7 @@
             <div class="shrink-0 text-center">
               <div class="w-28 h-32 border-2 border-red-900 rounded-xl overflow-hidden bg-slate-100 shadow-sm mx-auto">
                 ${staffPhoto
-                  ? `<img src="${staffPhoto}" alt="Staff Photo" class="w-full h-full object-cover" />`
+                  ? `<img src="${staffPhoto}" onerror="handleDriveImgError(this, '${rawStaffPhoto}')" alt="Staff Photo" class="w-full h-full object-cover" />`
                   : `<div class="w-full h-full flex items-center justify-center text-[10px] text-slate-400 font-bold">VERIFIED STAFF</div>`
                 }
               </div>
@@ -1150,7 +1212,7 @@
               </p>
               <p class="text-xs text-slate-600 leading-relaxed">
                 has successfully completed the structured training module and passed the competency evaluation with a score of
-                <strong class="text-red-900">${rec.Score}/${rec.Total_Questions} (${rec.Percentage})</strong> on the topic:
+                <strong class="text-red-900">${rec.Score}/${rec.Total_Questions} (${certPct})</strong> on the topic:
               </p>
               <div class="bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-5">
                 <h2 class="text-base font-extrabold text-red-900">${rec.Training_Title}</h2>
@@ -1169,7 +1231,7 @@
               <div class="text-[9px] font-bold text-slate-500 mt-0.5">Scan to Verify Authenticity</div>
             </div>
             <div class="text-right">
-              <img src="${signUrl}" alt="Signature" class="h-14 ml-auto object-contain mb-1" />
+              <img src="${signUrl}" onerror="handleDriveImgError(this, '${rawSignUrl}')" alt="Signature" class="h-14 ml-auto object-contain mb-1" />
               <div class="font-extrabold text-slate-900">${sigName}</div>
               <div class="text-[11px] text-slate-600">${sigDesig}</div>
             </div>
@@ -1211,7 +1273,6 @@
 
     function renderAdminAnalytics() {
       const filtered = getFilteredAdminResults();
-      const parsePct = (val) => Number(String(val || '0').replace('%', '')) || 0;
 
       const staffMap = {};
       filtered.forEach(r => {
@@ -1223,16 +1284,16 @@
             hospital: r.Hospital_Name,
             city: r.City,
             designation: r.Designation,
-            photo: r.Photo_URL || '',
+            photo: r.Photo_URL ? normalizeDriveImgUrl(r.Photo_URL, 'w200') : '',
             attempts: [],
             byTopic: {}
           };
         }
         if (r.Full_Name) staffMap[key].name = r.Full_Name;
-        if (r.Photo_URL) staffMap[key].photo = r.Photo_URL;
+        if (r.Photo_URL) staffMap[key].photo = normalizeDriveImgUrl(r.Photo_URL, 'w200');
         staffMap[key].attempts.push(r);
         if (!staffMap[key].byTopic[r.Training_Title]) staffMap[key].byTopic[r.Training_Title] = [];
-        staffMap[key].byTopic[r.Training_Title].push(parsePct(r.Percentage));
+        staffMap[key].byTopic[r.Training_Title].push(getRecordPercentage(r));
       });
 
       const staffList = Object.values(staffMap);
@@ -1250,13 +1311,13 @@
           }
         });
         st.netImprovement = stImp;
-        st.avgScore = Math.round(st.attempts.reduce((acc, a) => acc + parsePct(a.Percentage), 0) / st.attempts.length);
+        st.avgScore = Math.round(st.attempts.reduce((acc, a) => acc + getRecordPercentage(a), 0) / st.attempts.length);
         st.certifiedCount = new Set(st.attempts.filter(a => a.Result_Status === 'PASS').map(a => a.Training_Title)).size;
       });
 
       const totalAttempts = filtered.length;
       const passedCount = filtered.filter(r => r.Result_Status === 'PASS').length;
-      const avgScore = totalAttempts ? Math.round(filtered.reduce((a, b) => a + parsePct(b.Percentage), 0) / totalAttempts) : 0;
+      const avgScore = totalAttempts ? Math.round(filtered.reduce((a, b) => a + getRecordPercentage(b), 0) / totalAttempts) : 0;
       const avgImp = improvementCount ? Math.round(totalImprovementSum / improvementCount) : 0;
 
       document.getElementById('kpiUniqueStaff').textContent = staffList.length;
@@ -1270,7 +1331,7 @@
         if (!topicGroups[r.Training_Title]) topicGroups[r.Training_Title] = { count: 0, pass: 0, sum: 0 };
         topicGroups[r.Training_Title].count++;
         if (r.Result_Status === 'PASS') topicGroups[r.Training_Title].pass++;
-        topicGroups[r.Training_Title].sum += parsePct(r.Percentage);
+        topicGroups[r.Training_Title].sum += getRecordPercentage(r);
       });
       document.getElementById('topicAnalysisList').innerHTML = Object.entries(topicGroups).map(([title, d]) => {
         const avg = Math.round(d.sum / d.count);
@@ -1290,7 +1351,7 @@
         const k = r.Designation || 'Unspecified';
         if (!desigGroups[k]) desigGroups[k] = { count: 0, sum: 0 };
         desigGroups[k].count++;
-        desigGroups[k].sum += parsePct(r.Percentage);
+        desigGroups[k].sum += getRecordPercentage(r);
       });
       document.getElementById('designationAnalysisList').innerHTML = Object.entries(desigGroups).map(([des, d]) => {
         const avg = Math.round(d.sum / d.count);
@@ -1424,26 +1485,28 @@
       const hSub = document.getElementById('lhSubTitle').value;
       const hAddr = document.getElementById('lhAddress').value;
       const hCont = document.getElementById('lhContact').value;
-      const hLogo = document.getElementById('lhLogoUrl').value;
-      const signUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
-      const umbLogo = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
+      const rawHLogo = document.getElementById('lhLogoUrl').value.trim();
+      const hLogo = normalizeDriveImgUrl(rawHLogo, 'w1000');
+      const rawSignUrl = portalConfig.SIGN_PNG_URL || 'https://drive.google.com/thumbnail?id=1L3TAquFt6Gc2eHxfNWUUQSMwhfBUdCla&sz=w1000';
+      const rawUmbLogo = portalConfig.LOGO_PNG_URL || 'https://drive.google.com/thumbnail?id=1UtoAEaX2tGEW_OCwEIsFxXkBzjz7nikg&sz=w1000';
+      const signUrl = normalizeDriveImgUrl(rawSignUrl, 'w1000');
+      const umbLogo = normalizeDriveImgUrl(rawUmbLogo, 'w1000');
 
-      const parsePct = (v) => Number(String(v || '0').replace('%', '')) || 0;
       const total = filtered.length;
       const passed = filtered.filter(r => r.Result_Status === 'PASS').length;
-      const avg = total ? Math.round(filtered.reduce((a, b) => a + parsePct(b.Percentage), 0) / total) : 0;
+      const avg = total ? Math.round(filtered.reduce((a, b) => a + getRecordPercentage(b), 0) / total) : 0;
 
       document.getElementById('printArea').innerHTML = `
         <div class="space-y-6 text-slate-900">
           <div class="border-b-4 border-red-900 pb-4 flex items-center justify-between gap-4">
-            ${hLogo ? `<img src="${hLogo}" class="h-16 object-contain" />` : ''}
+            ${hLogo ? `<img src="${hLogo}" onerror="handleDriveImgError(this, '${rawHLogo}')" class="h-16 object-contain" />` : ''}
             <div class="flex-1 text-center">
               <h1 class="text-2xl font-extrabold uppercase text-red-950 tracking-wide">${hName}</h1>
               ${hSub ? `<p class="text-xs font-bold text-slate-700">${hSub}</p>` : ''}
               ${hAddr ? `<p class="text-xs text-slate-600 mt-0.5">${hAddr}</p>` : ''}
               ${hCont ? `<p class="text-[11px] font-semibold text-slate-600">${hCont}</p>` : ''}
             </div>
-            <img src="${umbLogo}" class="h-14 object-contain" />
+            <img src="${umbLogo}" onerror="handleDriveImgError(this, '${rawUmbLogo}')" class="h-14 object-contain" />
           </div>
 
           <div class="flex justify-between items-center text-xs bg-slate-100 p-3 rounded-lg">
@@ -1491,7 +1554,7 @@
                   <td class="border border-slate-300 p-1.5 font-bold">${r.Full_Name}<br/><span class="font-normal text-[10px]">${r.Mobile_Number}</span></td>
                   <td class="border border-slate-300 p-1.5">${r.Designation}</td>
                   <td class="border border-slate-300 p-1.5">${r.Training_Title}</td>
-                  <td class="border border-slate-300 p-1.5 text-center font-bold">${r.Score}/${r.Total_Questions} (${r.Percentage})</td>
+                  <td class="border border-slate-300 p-1.5 text-center font-bold">${r.Score}/${r.Total_Questions} (${getRecordPercentage(r)}%)</td>
                   <td class="border border-slate-300 p-1.5 text-center font-bold">${r.Result_Status}</td>
                   <td class="border border-slate-300 p-1.5 text-center">${r.Certificate_ID}</td>
                 </tr>
